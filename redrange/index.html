@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Red Radius - Blood Connect</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: linear-gradient(135deg, #dc2626 0%, #991b1b 50%, #7f1d1d 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    
+    .container {
+      background: white;
+      border-radius: 2rem;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      max-width: 600px;
+      width: 100%;
+      padding: 2rem;
+      text-align: center;
+    }
+
+    .header {
+      margin-bottom: 2rem;
+    }
+
+    .blood-icon {
+      font-size: 4rem;
+      margin-bottom: 1rem;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.1); opacity: 0.8; }
+    }
+
+    h1 {
+      color: #dc2626;
+      font-size: 2.5rem;
+      font-weight: bold;
+      margin-bottom: 0.5rem;
+    }
+
+    .tagline {
+      color: #666;
+      font-size: 1.1rem;
+      margin-bottom: 2rem;
+    }
+
+    .qr-container {
+      background: #f5f5f5;
+      border-radius: 1rem;
+      padding: 1.5rem;
+      margin: 2rem 0;
+      border: 3px dashed #dc2626;
+    }
+
+    .qr-title {
+      font-weight: bold;
+      color: #333;
+      margin-bottom: 1rem;
+      font-size: 1rem;
+    }
+
+    canvas {
+      max-width: 100%;
+      border-radius: 0.5rem;
+      background: white;
+      padding: 0.5rem;
+    }
+
+    .access-link {
+      background: #fee2e2;
+      border: 2px solid #dc2626;
+      border-radius: 1rem;
+      padding: 1.5rem;
+      margin: 1.5rem 0;
+      word-break: break-all;
+    }
+
+    .access-link-label {
+      color: #991b1b;
+      font-weight: bold;
+      font-size: 0.9rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .access-link-url {
+      color: #dc2626;
+      font-size: 1.1rem;
+      font-weight: bold;
+      font-family: monospace;
+    }
+
+    .copy-btn {
+      background: #dc2626;
+      color: white;
+      border: none;
+      padding: 0.5rem 1rem;
+      border-radius: 0.5rem;
+      cursor: pointer;
+      font-weight: bold;
+      margin-top: 0.5rem;
+      transition: background 0.3s;
+    }
+
+    .copy-btn:hover {
+      background: #991b1b;
+    }
+
+    .instructions {
+      text-align: left;
+      background: #f9f9f9;
+      border-radius: 1rem;
+      padding: 1.5rem;
+      margin: 1.5rem 0;
+    }
+
+    .instructions h3 {
+      color: #dc2626;
+      margin-bottom: 1rem;
+      font-weight: bold;
+    }
+
+    .instructions ol {
+      list-style: decimal;
+      margin-left: 1.5rem;
+      color: #333;
+    }
+
+    .instructions li {
+      margin-bottom: 0.8rem;
+      line-height: 1.6;
+    }
+
+    .app-link {
+      display: inline-block;
+      background: #dc2626;
+      color: white;
+      padding: 1rem 2rem;
+      border-radius: 1rem;
+      text-decoration: none;
+      font-weight: bold;
+      font-size: 1.1rem;
+      margin: 1.5rem 0;
+      transition: background 0.3s;
+      border: none;
+      cursor: pointer;
+    }
+
+    .app-link:hover {
+      background: #991b1b;
+    }
+
+    .device-section {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin: 1.5rem 0;
+    }
+
+    @media (max-width: 640px) {
+      .device-section {
+        grid-template-columns: 1fr;
+      }
+
+      .container {
+        padding: 1.5rem;
+      }
+
+      h1 {
+        font-size: 2rem;
+      }
+    }
+
+    .device-card {
+      background: #f5f5f5;
+      border-radius: 1rem;
+      padding: 1rem;
+      border-left: 4px solid #dc2626;
+    }
+
+    .device-card h4 {
+      color: #dc2626;
+      font-weight: bold;
+      margin-bottom: 0.5rem;
+    }
+
+    .device-card p {
+      color: #666;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    .status {
+      background: #dcfce7;
+      color: #166534;
+      padding: 1rem;
+      border-radius: 1rem;
+      margin-bottom: 1.5rem;
+      font-weight: bold;
+    }
+
+    .error {
+      background: #fee2e2;
+      color: #991b1b;
+      padding: 1rem;
+      border-radius: 1rem;
+      margin-bottom: 1.5rem;
+      font-weight: bold;
+    }
+
+    .features {
+      text-align: left;
+      margin: 1.5rem 0;
+    }
+
+    .features h3 {
+      color: #dc2626;
+      font-weight: bold;
+      margin-bottom: 1rem;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+      color: #666;
+      font-size: 0.9rem;
+    }
+
+    .features-grid li {
+      list-style: none;
+      padding-left: 1.5rem;
+      position: relative;
+    }
+
+    .features-grid li:before {
+      content: "✓";
+      position: absolute;
+      left: 0;
+      color: #dc2626;
+      font-weight: bold;
+    }
+
+    .loading {
+      display: inline-block;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <div class="blood-icon">🩸</div>
+      <h1>Red Radius</h1>
+      <p class="tagline">Connect Donors & Patients • Save Lives</p>
+      <div id="status-message" class="status">
+        ✅ Server is running! Share the link below
+      </div>
+    </div>
+
+    <!-- QR Code Section -->
+    <div class="qr-container">
+      <div class="qr-title">📱 Scan with Mobile Phone</div>
+      <canvas id="qrcode"></canvas>
+      <p style="color: #999; font-size: 0.9rem; margin-top: 0.5rem;">
+        Use your phone camera or QR code scanner
+      </p>
+    </div>
+
+    <!-- Access Link -->
+    <div class="access-link">
+      <div class="access-link-label">🔗 Or Copy This Link:</div>
+      <div class="access-link-url" id="access-url">Loading...</div>
+      <button class="copy-btn" onclick="copyLink()">📋 Copy Link</button>
+    </div>
+
+    <!-- Quick Access Buttons -->
+    <div style="margin: 2rem 0;">
+      <a href="/main" class="app-link" style="display: inline-block; margin-right: 0.5rem;">
+        🚀 Open App on This Device
+      </a>
+    </div>
+
+    <!-- Device Instructions -->
+    <div class="device-section">
+      <div class="device-card">
+        <h4>📱 Android Phone</h4>
+        <p>
+          1. Open this link in Chrome<br>
+          2. Tap "Install App" button<br>
+          3. App on home screen
+        </p>
+      </div>
+      <div class="device-card">
+        <h4>🍎 iPhone/iPad</h4>
+        <p>
+          1. Open link in Safari<br>
+          2. Tap Share → Home Screen<br>
+          3. App on home screen
+        </p>
+      </div>
+    </div>
+
+    <!-- Features -->
+    <div class="features">
+      <h3>✨ Features</h3>
+      <ul class="features-grid">
+        <li>Live Blood Requests</li>
+        <li>Find Donors</li>
+        <li>Blood Banks</li>
+        <li>Register as Donor</li>
+        <li>Blood Drives</li>
+        <li>Emergency SOS</li>
+        <li>Offline Access</li>
+        <li>Dark Mode</li>
+      </ul>
+    </div>
+
+    <!-- Full Instructions -->
+    <div class="instructions">
+      <h3>📋 How to Share</h3>
+      <ol>
+        <li><strong>Get your computer's IP address:</strong>
+          <br>
+          <code style="background: #eee; padding: 0.25rem 0.5rem; border-radius: 0.25rem; font-size: 0.85rem;">
+            Run: ipconfig
+          </code>
+          <br>
+          Look for "IPv4 Address" (like 192.168.x.x)
+        </li>
+        <li><strong>Share this URL with others:</strong>
+          <br>
+          <code style="background: #eee; padding: 0.25rem 0.5rem; border-radius: 0.25rem; font-size: 0.85rem;" id="share-url">
+            http://192.168.x.x:8000/main
+          </code>
+        </li>
+        <li><strong>They can open the link on their devices</strong> (same WiFi network)</li>
+        <li><strong>Install as app:</strong> Click "Install App" button or use browser menu</li>
+      </ol>
+    </div>
+
+    <!-- Network Info -->
+    <div style="background: #eff6ff; border-left: 4px solid #3b82f6; padding: 1rem; border-radius: 0.5rem; margin-top: 1.5rem; text-align: left;">
+      <p style="color: #1e40af; font-weight: bold; margin-bottom: 0.5rem;">
+        🌐 Network Requirements:
+      </p>
+      <ul style="color: #1e40af; font-size: 0.9rem; margin-left: 1rem;">
+        <li>✓ All devices on same WiFi network</li>
+        <li>✓ Server running (PC/Mac/Linux)</li>
+        <li>✓ Port 8000 open/not blocked</li>
+        <li>✓ Firewall allows local connections</li>
+      </ul>
+    </div>
+
+    <!-- Start Server Instructions -->
+    <div style="background: #fef2f2; border-left: 4px solid #dc2626; padding: 1rem; border-radius: 0.5rem; margin-top: 1.5rem; text-align: left;">
+      <p style="color: #991b1b; font-weight: bold; margin-bottom: 0.5rem;">
+        ▶️ To Start Server:
+      </p>
+      <code style="background: white; padding: 0.75rem; border-radius: 0.25rem; display: block; color: #333; font-size: 0.85rem; overflow-x: auto;">
+powershell -ExecutionPolicy Bypass -File server.ps1
+      </code>
+    </div>
+
+    <!-- Footer -->
+    <div style="margin-top: 2rem; color: #999; font-size: 0.9rem; border-top: 1px solid #eee; padding-top: 1rem;">
+      <p>Red Radius © 2026 • Every Drop Saves a Life 🩸</p>
+      <p style="font-size: 0.8rem;">
+        Server: <span id="server-status">Running</span> at 
+        <span id="server-url">http://localhost:8000</span>
+      </p>
+    </div>
+  </div>
+
+  <!-- QR Code Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  
+  <script>
+    // Get IP address and setup sharing link
+    function setupPage() {
+      // Get current URL info
+      const protocol = window.location.protocol; // http: or https:
+      const hostname = window.location.hostname; // localhost or IP
+      const port = window.location.port; // 8000
+      
+      // Build app URL
+      let appURL;
+      if (hostname === 'localhost' || hostname === '127.0.0.1') {
+        // Show instructions to get IP
+        appURL = 'http://YOUR_COMPUTER_IP:8000/main';
+      } else {
+        // Use current hostname (works for IP addresses)
+        appURL = `${protocol}//${hostname}:${port}/main`;
+      }
+      
+      // Update access link
+      document.getElementById('access-url').textContent = appURL;
+      document.getElementById('share-url').textContent = appURL;
+      document.getElementById('server-url').textContent = window.location.href;
+      
+      // Generate QR Code with proper settings
+      setTimeout(() => {
+        const canvas = document.getElementById('qrcode');
+        if (canvas && window.QRCode) {
+          // Clear any previous QR code
+          canvas.innerHTML = '';
+          
+          new QRCode(canvas, {
+            text: appURL,
+            width: 280,
+            height: 280,
+            colorDark: "#dc2626",
+            colorLight: "#ffffff",
+            correctLevel: QRCode.CorrectLevel.H
+          });
+        }
+      }, 100);
+    }
+
+    // Copy link to clipboard
+    function copyLink() {
+      const url = document.getElementById('access-url').textContent;
+      
+      if (url.includes('YOUR_COMPUTER_IP')) {
+        alert('Please find your IP address first:\n1. Open PowerShell\n2. Type: ipconfig\n3. Look for IPv4 Address');
+        return;
+      }
+      
+      navigator.clipboard.writeText(url).then(() => {
+        const btn = event.target;
+        const originalText = btn.textContent;
+        btn.textContent = '✅ Copied!';
+        setTimeout(() => {
+          btn.textContent = originalText;
+        }, 2000);
+      }).catch(err => {
+        alert('Could not copy. Try manually: ' + url);
+      });
+    }
+
+    // Setup page on load
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', setupPage);
+    } else {
+      setupPage();
+    }
+
+    // Update status every 5 seconds
+    setInterval(() => {
+      fetch(window.location.href)
+        .then(() => {
+          document.getElementById('status-message').innerHTML = 
+            '✅ Server is running! Share the link below';
+          document.getElementById('status-message').className = 'status';
+          document.getElementById('server-status').textContent = 'Running';
+        })
+        .catch(() => {
+          document.getElementById('status-message').innerHTML = 
+            '⚠️ Server may not be responding properly';
+          document.getElementById('status-message').className = 'error';
+          document.getElementById('server-status').textContent = 'Offline';
+        });
+    }, 5000);
+  </script>
+</body>
+</html>

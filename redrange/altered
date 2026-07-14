@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en" class="h-full">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Red Radius</title>
+
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com"></script>
+
+<!-- Google Maps API -->
+<script src="https://maps.googleapis.com/maps/api/js?key=YOUR_GOOGLE_MAPS_API_KEY"></script>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+body { font-family: 'Outfit', sans-serif; background: linear-gradient(to bottom, #ffe5e5, #fff5f5); }
+.blood-pulse { animation: pulse 2s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{transform:scale(1);opacity:1;} 50%{transform:scale(1.05);opacity:0.8;} }
+.urgency-critical { animation: criticalBlink 1s infinite; }
+@keyframes criticalBlink { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+.slide-in { animation: slideIn 0.3s ease-out; }
+@keyframes slideIn { from{transform:translateY(20px);opacity:0;} to{transform:translateY(0);opacity:1;} }
+.nav-item { transition: all 0.2s ease; }
+.nav-item:hover { transform: translateY(-2px); }
+.card-hover { transition: all 0.3s ease; }
+.card-hover:hover { transform: translateY(-4px); box-shadow:0 12px 24px -8px rgba(0,0,0,0.15); }
+.glass-card { background: rgba(255,255,255,0.95); backdrop-filter: blur(10px); }
+.offline-indicator { animation: blink 2s ease-in-out infinite; }
+@keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.5;} }
+</style>
+</head>
+<body class="h-full">
+
+<div id="app" class="h-full w-full overflow-auto">
+
+<!-- Header -->
+<header class="bg-gradient-to-r from-red-600 to-rose-500 text-white sticky top-0 z-50 shadow-lg">
+  <div class="max-w-2xl mx-auto px-4 py-4 flex justify-between items-center">
+    <div class="flex items-center gap-3">
+      <div class="blood-pulse">
+        <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+          <path d="M20 4C20 4 8 18 8 26C8 32.627 13.373 38 20 38C26.627 38 32 32.627 32 26C32 18 20 4 20 4Z" fill="white" stroke="#fee2e2" stroke-width="2"/>
+          <path d="M16 24C16 24 18 22 20 22C22 22 24 24 24 26C24 28 22 30 20 30C18 30 16 28 16 26" stroke="#dc2626" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-xl font-bold tracking-tight">Red Radius</h1>
+        <p class="text-xs text-rose-200">Every Drop Saves a Life</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <div id="offline-badge" class="hidden bg-amber-500 text-white text-xs px-2 py-1 rounded-full offline-indicator">
+        📶 Offline Mode
+      </div>
+      <a href="tel:1800000000" class="bg-white/20 hover:bg-white/30 px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+        <span>📞</span> <span>1800-XXX-XXXX</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<!-- Navigation -->
+<nav class="bg-white shadow-sm sticky top-16 z-40">
+  <div class="max-w-2xl mx-auto px-4">
+    <div class="flex gap-1 overflow-x-auto py-2">
+      <button onclick="switchTab('requests')" data-tab="requests" class="nav-item px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition bg-red-600 text-white">🩸 Live Requests</button>
+      <button onclick="switchTab('donors')" data-tab="donors" class="nav-item px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition text-gray-600 hover:bg-gray-100">💝 Donors</button>
+      <button onclick="switchTab('drives')" data-tab="drives" class="nav-item px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition text-gray-600 hover:bg-gray-100">📅 Blood Drives</button>
+    </div>
+  </div>
+</nav>
+
+<!-- Main Content -->
+<main class="max-w-2xl mx-auto px-4 py-6">
+
+  <!-- Live Requests -->
+  <section id="tab-requests" class="tab-content slide-in">
+    <div class="flex flex-wrap items-center gap-3 mb-6">
+      <span class="text-sm font-medium text-gray-600">Filter:</span>
+      <button onclick="filterRequests('all')" class="filter-btn px-3 py-1 rounded-full text-sm bg-red-600 text-white">All</button>
+      <button onclick="filterRequests('critical')" class="filter-btn px-3 py-1 rounded-full text-sm bg-gray-100 text-gray-600 hover:bg-gray-200">🔴 Critical</button>
+      <button onclick="filterRequests('urgent')" class="filter-btn px-3 py-1 rounded-full text-sm bg-gray-100 text-gray-600 hover:bg-gray-200">🟠 Urgent</button>
+      <button onclick="filterRequests('normal')" class="filter-btn px-3 py-1 rounded-full text-sm bg-gray-100 text-gray-600 hover:bg-gray-200">🟢 Normal</button>
+    </div>
+    <div id="requests-list" class="grid gap-4 md:grid-cols-2 lg:grid-cols-1"></div>
+  </section>
+
+  <!-- Donors -->
+  <section id="tab-donors" class="tab-content hidden slide-in">
+    <div class="text-center mb-8">
+      <h2 class="text-2xl font-bold text-gray-800 mb-2">Available Donors</h2>
+      <p class="text-gray-600">Click a donor to view details and navigate</p>
+    </div>
+    <div id="donors-list" class="grid gap-4 md:grid-cols-2 lg:grid-cols-1"></div>
+  </section>
+
+  <!-- Blood Drives -->
+  <section id="tab-drives" class="tab-content hidden slide-in">
+    <div class="text-center mb-8">
+      <h2 class="text-2xl font-bold text-gray-800 mb-2">Upcoming Blood Drives</h2>
+      <p class="text-gray-600">Join and donate at your nearest event</p>
+    </div>
+    <div id="drives-list" class="grid gap-4 md:grid-cols-2 lg:grid-cols-1"></div>
+  </section>
+
+</main>
+
+<script>
+// Sample data - Using mock data instead of Firebase
+let db = null;
+
+// Sample data
+const requests = [
+  { patient: 'Ravi Kumar', blood_type: 'A+', urgency: 'critical', units: 2, phone: '+91-9876543210', hospital: 'City Hospital', lat: 12.9716, lng: 77.5946 },
+  { patient: 'Sita Sharma', blood_type: 'O-', urgency: 'urgent', units: 3, phone: '+91-9876543211', hospital: 'East Clinic', lat: 12.9352, lng: 77.6245 },
+  { patient: 'Arun Verma', blood_type: 'B+', urgency: 'normal', units: 1, phone: '+91-9876543212', hospital: 'West Hospital', lat: 12.9081, lng: 77.6476 }
+];
+const donors = [
+  { name: 'Rahul Das', blood_type: 'O+', phone: '+91-9876500010', lat: 12.9721, lng: 77.5950 },
+  { name: 'Anita Singh', blood_type: 'A-', phone: '+91-9876500020', lat: 12.9348, lng: 77.6239 },
+  { name: 'Vikram Roy', blood_type: 'B+', phone: '+91-9876500030', lat: 12.9075, lng: 77.6472 }
+];
+const bloodDrives = [
+  { title: 'City Blood Drive', date: '2026-02-05', location: 'City Center', lat: 12.9710, lng: 77.5940 },
+  { title: 'Community Blood Camp', date: '2026-02-10', location: 'Community Hall', lat: 12.9350, lng: 77.6250 }
+];
+
+// User location - use default city location
+let userLocation = { lat: 12.9716, lng: 77.5946 }; // Default: Bangalore
+navigator.geolocation.getCurrentPosition(
+  pos => { userLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude }; renderAll(); },
+  err => { console.log('Location access denied, using default'); renderAll(); }
+);
+
+function renderAll() {
+  renderRequests(); 
+  renderDonors(); 
+  renderDrives();
+}
+
+// Distance calculation
+function distance(lat1, lng1, lat2, lng2){
+  const R = 6371;
+  const dLat = (lat2-lat1)*Math.PI/180;
+  const dLng = (lng2-lng1)*Math.PI/180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)**2;
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  return (R*c).toFixed(1);
+}
+
+// Render Requests
+function renderRequests(filter='all'){
+  const list = document.getElementById('requests-list');
+  list.innerHTML = '';
+  requests.forEach(r=>{
+    if(filter!=='all' && r.urgency!==filter) return;
+    const dist = userLocation ? distance(userLocation.lat,userLocation.lng,r.lat,r.lng)+' km' : 'Unknown';
+    const div = document.createElement('div');
+    div.className=`glass-card rounded-xl p-5 card-hover border ${r.urgency==='critical'?'urgency-critical':''}`;
+    div.innerHTML=`
+      <div class="flex justify-between mb-2">
+        <h3 class="font-bold text-gray-800">${r.patient}</h3>
+        <span class="text-sm font-semibold">${r.units} units</span>
+      </div>
+      <p class="text-gray-500 text-sm">Blood Type: ${r.blood_type}</p>
+      <p class="text-gray-500 text-sm">Hospital: ${r.hospital} (${dist})</p>
+      <div class="mt-3 flex gap-2">
+        <a href="tel:${r.phone}" class="flex-1 bg-red-600 hover:bg-red-700 text-white text-center py-2 rounded-lg text-sm font-medium transition">📞 Call</a>
+        <a href="https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lng}" target="_blank" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 text-center py-2 rounded-lg text-sm font-medium transition">📍 Directions</a>
+      </div>
+    `;
+    list.appendChild(div);
+  });
+}
+
+// Render Donors
+function renderDonors(){
+  const list = document.getElementById('donors-list');
+  list.innerHTML='';
+  donors.forEach(d=>{
+    const dist = userLocation ? distance(userLocation.lat,userLocation.lng,d.lat,d.lng)+' km' : 'Unknown';
+    const div=document.createElement('div');
+    div.className='glass-card rounded-xl p-5 card-hover border cursor-pointer';
+    div.innerHTML=`
+      <div class="flex justify-between mb-2">
+        <h3 class="font-bold text-gray-800">${d.name}</h3>
+        <span class="text-sm font-semibold">${d.blood_type}</span>
+      </div>
+      <p class="text-gray-500 text-sm">Distance: ${dist}</p>
+      <div class="mt-3 flex gap-2">
+        <a href="tel:${d.phone}" class="flex-1 bg-red-600 hover:bg-red-700 text-white text-center py-2 rounded-lg text-sm font-medium transition">📞 Call</a>
+        <a href="https://www.google.com/maps/search/?api=1&query=${d.lat},${d.lng}" target="_blank" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 text-center py-2 rounded-lg text-sm font-medium transition">📍 Navigate</a>
+      </div>
+    `;
+    list.appendChild(div);
+  });
+}
+
+// Render Blood Drives
+function renderDrives(){
+  const list = document.getElementById('drives-list');
+  list.innerHTML='';
+  bloodDrives.forEach(b=>{
+    const dist = userLocation ? distance(userLocation.lat,userLocation.lng,b.lat,b.lng)+' km' : 'Unknown';
+    const div=document.createElement('div');
+    div.className='glass-card rounded-xl p-5 card-hover border cursor-pointer';
+    div.innerHTML=`
+      <h3 class="font-bold text-gray-800">${b.title}</h3>
+      <p class="text-gray-500 text-sm">Location: ${b.location} (${dist})</p>
+      <p class="text-gray-500 text-sm">Date: ${b.date}</p>
+      <div class="mt-3 flex gap-2">
+        <a href="https://www.google.com/maps/search/?api=1&query=${b.lat},${b.lng}" target="_blank" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 text-center py-2 rounded-lg text-sm font-medium transition">📍 Navigate</a>
+      </div>
+    `;
+    list.appendChild(div);
+  });
+}
+
+// Tab switching
+function switchTab(tab){
+  document.querySelectorAll('.tab-content').forEach(el=>el.classList.add('hidden'));
+  document.getElementById('tab-'+tab).classList.remove('hidden');
+}
+
+// Filter Requests
+function filterRequests(type){ renderRequests(type); }
+
+// Auto demo for judges
+let demoIndex=0;
+function autoDemo(){
+  const tabs=['requests','donors','drives'];
+  setInterval(()=>{ switchTab(tabs[demoIndex%tabs.length]); demoIndex++; }, 5000);
+}
+window.onload=autoDemo;
+</script>
+
+</body>
+</html>

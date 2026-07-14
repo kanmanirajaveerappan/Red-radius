@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=yes">
+  <meta name="theme-color" content="#dc2626">
+  <meta name="description" content="Red Radius - Connect donors and patients in real-time to save lives">
+  <meta name="keywords" content="blood donation, emergency blood, blood bank, donors, patients">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Red Radius">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%23dc2626' width='192' height='192' rx='45'/><text x='50%' y='50%' font-size='80' fill='white' text-anchor='middle' dominant-baseline='middle'>🩸</text></svg>">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect fill='%23dc2626' width='180' height='180' rx='40'/><text x='50%' y='50%' font-size='70' fill='white' text-anchor='middle' dominant-baseline='middle'>🩸</text></svg>">
+  <title>Red Radius</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <!-- Google Maps (replace YOUR_GOOGLE_MAPS_API_KEY) -->
+  <script src="https://maps.googleapis.com/maps/api/js?key=YOUR_GOOGLE_MAPS_API_KEY&callback=initMap" async defer></script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+      font-family: 'Outfit', sans-serif;
+    }
+    
+    .blood-pulse {
+      animation: pulse 2s ease-in-out infinite;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.05); opacity: 0.8; }
+    }
+    
+    .urgency-critical {
+      animation: urgentPulse 1s ease-in-out infinite;
+    }
+    
+    @keyframes urgentPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.4); }
+      50% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); }
+    }
+    
+    .slide-in {
+      animation: slideIn 0.3s ease-out;
+    }
+    
+    @keyframes slideIn {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    
+    .nav-item {
+      transition: all 0.2s ease;
+    }
+    
+    .nav-item:hover {
+      transform: translateY(-2px);
+    }
+    
+    .card-hover {
+      transition: all 0.3s ease;
+    }
+    
+    .card-hover:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.15);
+    }
+    
+    .gradient-bg {
+      background: linear-gradient(135deg, #dc2626 0%, #991b1b 50%, #7f1d1d 100%);
+    }
+    
+    .glass-card {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+    }
+    
+    .offline-indicator {
+      animation: blink 2s ease-in-out infinite;
+    }
+    
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    /* Dark Mode Styles */
+    .dark .glass-card {
+      background: rgba(30, 30, 30, 0.95);
+      color: #e5e5e5;
+    }
+
+    .dark .gradient-bg {
+      background: linear-gradient(135deg, #7f1d1d 0%, #4c0519 50%, #2d0310 100%);
+    }
+
+    .dark {
+      background-color: #1a1a1a;
+      color: #e5e5e5;
+    }
+
+    .dark h1, .dark h2, .dark h3, .dark h4, .dark h5, .dark h6 {
+      color: #f0f0f0;
+    }
+
+    .dark .text-gray-800 {
+      color: #e5e5e5;
+    }
+
+    .dark .text-gray-600 {
+      color: #b0b0b0;
+    }
+
+    .dark .text-gray-500 {
+      color: #808080;
+    }
+
+    .dark .bg-white {
+      background-color: #2a2a2a;
+    }
+
+    .dark .border-gray-100 {
+      border-color: #404040;
+    }
+
+    .dark .bg-gray-50 {
+      background-color: #1f1f1f;
+    }
+
+    .dark .bg-gray-100 {
+      background-color: #303030;
+    }
+
+    .dark .bg-red-50 {
+      background-color: #3a1818;
+    }
+
+    @keyframes dropFade {
+      0% { transform: scale(1); opacity: 1; }
+      100% { transform: translateY(-20px) scale(0.4); opacity: 0; }
+    }
+
+    /* Mobile Optimization */
+    @media (max-width: 768px) {
+      body {
+        font-size: 14px;
+      }
+
+      .glass-card {
+        padding: 1rem;
+      }
+
+      input, textarea, select {
+        font-size: 16px !important; /* Prevents iOS zoom on focus */
+      }
+
+      .nav-item {
+        padding: 0.5rem 1rem;
+        font-size: 12px;
+      }
+
+      #nav-tabs {
+        scroll-behavior: smooth;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      button {
+        min-height: 44px; /* Touch-friendly size */
+        padding: 0.75rem 1rem;
+      }
+
+      .gradient-bg {
+        padding: 1rem 0.5rem;
+      }
+
+      /* Reduce padding on mobile */
+      main {
+        padding: 1rem 1rem !important;
+      }
+
+      /* Touch-friendly spacing */
+      .soft-card, .glass-card {
+        margin-bottom: 0.5rem;
+      }
+
+      /* Tab buttons more touch-friendly */
+      [data-tab] {
+        flex: 1;
+        min-width: 80px;
+      }
+
+      /* Better form spacing on mobile */
+      .grid {
+        gap: 0.75rem;
+      }
+
+      input[type="email"],
+      input[type="password"],
+      input[type="text"],
+      input[type="tel"],
+      input[type="number"],
+      select,
+      textarea {
+        padding: 0.75rem !important;
+        border-radius: 0.75rem;
+      }
+
+      /* Modal responsive */
+      #drive-modal > div {
+        width: 90vw;
+        max-width: 100%;
+      }
+
+      /* Prevent horizontal scroll */
+      body, html {
+        overflow-x: hidden;
+      }
+
+      max-width: 100vw;
+    }
+
+    @media (max-width: 480px) {
+      .hidden.sm\\:inline {
+        display: none !important;
+      }
+
+      .text-3xl {
+        font-size: 1.875rem;
+      }
+
+      .text-2xl {
+        font-size: 1.5rem;
+      }
+
+      .text-xl {
+        font-size: 1.25rem;
+      }
+
+      /* Single column layout */
+      .md\\:grid-cols-2, .lg\\:grid-cols-3 {
+        grid-template-columns: 1fr !important;
+      }
+
+      /* Full-width buttons */
+      .flex.gap-2 {
+        flex-direction: column;
+      }
+
+      .flex.gap-2 > * {
+        width: 100%;
+      }
+    }
+
+    /* Safe area for notch devices */
+    @supports (padding: max(0px)) {
+      body {
+        padding-left: max(0px, env(safe-area-inset-left));
+        padding-right: max(0px, env(safe-area-inset-right));
+        padding-top: max(0px, env(safe-area-inset-top));
+        padding-bottom: max(0px, env(safe-area-inset-bottom));
+      }
+    }
+
+    /* Prevent zoom on input focus for iOS */
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="number"],
+    input[type="tel"],
+    textarea,
+    select {
+      font-size: 16px;
+    }
+
+    /* Better touch targets */
+    button, a, input[type="button"], input[type="submit"] {
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    /* Smooth scrolling on iOS */
+    html {
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    .content, input, textarea {
+      -webkit-user-select: text;
+      -webkit-touch-callout: default;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="h-full">
+  <!-- LOGIN SECTION -->
+  <div id="login-section" class="min-h-screen flex bg-gray-50">
+    <!-- Left Section -->
+    <div class="hidden lg:flex w-1/2 bg-red-700 text-white items-center justify-center p-10">
+      <div>
+        <h1 class="text-4xl font-bold mb-4">Red Radius</h1>
+        <p class="text-lg opacity-90">
+          Connecting donors and patients in real-time to save lives.
+        </p>
+        <p class="mt-6 italic opacity-80">
+          "A drop of blood can save a life."
+        </p>
+      </div>
+    </div>
+
+    <!-- Right Section -->
+    <div class="w-full lg:w-1/2 flex items-center justify-center">
+      <div class="bg-white p-8 rounded-xl shadow-lg w-full max-w-md">
+        <h2 class="text-2xl font-bold text-gray-800 mb-2">
+          Login
+        </h2>
+        <p class="text-sm text-gray-500 mb-6">
+          Access emergency blood services instantly
+        </p>
+
+        <input
+          type="email"
+          id="login-email"
+          placeholder="Email address"
+          class="w-full p-3 border rounded-lg mb-4 focus:outline-none focus:ring-2 focus:ring-red-600"
+        />
+
+        <input
+          type="password"
+          id="login-password"
+          placeholder="Password"
+          class="w-full p-3 border rounded-lg mb-6 focus:outline-none focus:ring-2 focus:ring-red-600"
+        />
+
+        <button onclick="handleLogin()" class="w-full bg-red-700 text-white py-3 rounded-lg font-semibold hover:bg-red-800 transition">
+          Login
+        </button>
+
+        <p class="text-center text-sm text-gray-500 mt-6">
+          New user? <span onclick="handleRegister()" class="text-red-700 font-medium cursor-pointer">Register</span>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP SECTION -->
+  <div id="app" class="hidden h-full w-full overflow-auto bg-gradient-to-br from-rose-50 via-white to-red-50"><!-- Header -->
+   <header class="gradient-bg text-white sticky top-0 z-50 shadow-lg">
+    <div class="max-w-6xl mx-auto px-4 py-4">
+     <div class="flex items-center justify-between">
+      <div class="flex items-center gap-3">
+       <div class="blood-pulse">
+        <svg width="40" height="40" viewbox="0 0 40 40" fill="none"><path d="M20 4C20 4 8 18 8 26C8 32.627 13.373 38 20 38C26.627 38 32 32.627 32 26C32 18 20 4 20 4Z" fill="white" stroke="#fee2e2" stroke-width="2" /> <path d="M16 24C16 24 18 22 20 22C22 22 24 24 24 26C24 28 22 30 20 30C18 30 16 28 16 26" stroke="#dc2626" stroke-width="2" stroke-linecap="round" />
+        </svg>
+       </div>
+       <div>
+        <h1 id="header-title" class="text-xl font-bold tracking-tight">Red Radius</h1>
+        <p id="header-tagline" class="text-xs text-rose-200">Every Drop Saves a Life</p>
+       </div>
+      </div>
+      <div class="flex items-center gap-2">
+       <button id="install-pwa-btn" onclick="installApp()" style="display: none;" class="hidden sm:inline px-4 py-2 rounded-lg bg-white/20 hover:bg-white/30 transition text-sm">
+        📱 Install App
+       </button>
+       <div id="offline-badge" class="hidden bg-amber-500 text-white text-xs px-2 py-1 rounded-full offline-indicator">
+        📶 Offline Mode
+       </div>
+       <button onclick="toggleDarkMode()" class="px-4 py-2 rounded-lg bg-white/20 hover:bg-white/30 transition">
+        🌙
+       </button>
+       <a href="tel:1800000000" id="hotline-btn" class="bg-white/20 hover:bg-white/30 px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2"> <span>📞</span> <span id="hotline-text" class="hidden sm:inline">1800-XXX-XXXX</span> </a>
+      </div>
+     </div>
+    </div>
+   </header><!-- Navigation Tabs -->
+   <nav class="bg-white shadow-sm sticky top-16 z-40">
+    <div class="max-w-6xl mx-auto px-4">
+     <div class="flex gap-1 overflow-x-auto py-2" id="nav-tabs"><button onclick="switchTab('requests')" data-tab="requests" class="nav-item px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition bg-red-600 text-white"> 🩸 Live Requests </button> <button onclick="switchTab('donors')" data-tab="donors" class="nav-item px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition text-gray-600 hover:bg-gray-100"> 💝 Available Donors </button> <button onclick="switchTab('bloodbanks')" data-tab="bloodbanks" class="nav-item px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition text-gray-600 hover:bg-gray-100"> 🏥 Blood Banks </button> <button onclick="switchTab('donate')" data-tab="donate" class="nav-item px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition text-gray-600 hover:bg-gray-100"> 💝 Donate </button> <button onclick="switchTab('drives')" data-tab="drives" class="nav-item px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition text-gray-600 hover:bg-gray-100"> 📅 Blood Drives </button> <button onclick="switchTab('request')" data-tab="request" class="nav-item px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition text-gray-600 hover:bg-gray-100"> 🆘 Request Blood </button>
+     </div>
+    </div>
+   </nav><!-- STATS SECTION FROM ALTERED 2 -->
+   <section class="max-w-6xl mx-auto px-4 py-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
+     <div class="glass-card rounded-xl p-5 card-hover border border-gray-100">
+       <p class="text-sm text-gray-500">Lives Saved</p>
+       <p id="stat-lives" class="text-3xl font-extrabold text-red-600">0</p>
+     </div>
+     <div class="glass-card rounded-xl p-5 card-hover border border-gray-100">
+       <p class="text-sm text-gray-500">Active Donors</p>
+       <p id="stat-donors" class="text-3xl font-extrabold text-emerald-600">0</p>
+     </div>
+     <div class="glass-card rounded-xl p-5 card-hover border border-gray-100">
+       <p class="text-sm text-gray-500">Urgent Requests</p>
+       <p id="stat-urgent" class="text-3xl font-extrabold text-orange-500">0</p>
+     </div>
+   </section><!-- Main Content -->
+   <main class="max-w-6xl mx-auto px-4 py-6"><!-- Live Requests Tab -->
+    <section id="tab-requests" class="tab-content slide-in"><!-- Urgency Filter -->
+     <div class="flex flex-wrap items-center gap-3 mb-6"><span class="text-sm font-medium text-gray-600">Filter:</span> <button onclick="filterRequests('all')" class="filter-btn px-3 py-1 rounded-full text-sm bg-red-600 text-white">All</button> <button onclick="filterRequests('critical')" class="filter-btn px-3 py-1 rounded-full text-sm bg-gray-100 text-gray-600 hover:bg-gray-200">🔴 Critical</button> <button onclick="filterRequests('urgent')" class="filter-btn px-3 py-1 rounded-full text-sm bg-gray-100 text-gray-600 hover:bg-gray-200">🟠 Urgent</button> <button onclick="filterRequests('normal')" class="filter-btn px-3 py-1 rounded-full text-sm bg-gray-100 text-gray-600 hover:bg-gray-200">🟢 Normal</button>
+     </div><!-- Blood Type Quick Filter -->
+     <div class="flex flex-wrap gap-2 mb-6"><span class="text-sm font-medium text-gray-600 self-center">Blood Type:</span> <button onclick="filterByBloodType('all')" class="blood-filter-btn px-3 py-1 rounded-lg text-sm font-bold bg-red-600 text-white">All</button> <button onclick="filterByBloodType('A+')" class="blood-filter-btn px-3 py-1 rounded-lg text-sm font-bold bg-white border-2 border-red-200 text-red-600 hover:bg-red-50">A+</button> <button onclick="filterByBloodType('A-')" class="blood-filter-btn px-3 py-1 rounded-lg text-sm font-bold bg-white border-2 border-red-200 text-red-600 hover:bg-red-50">A-</button> <button onclick="filterByBloodType('B+')" class="blood-filter-btn px-3 py-1 rounded-lg text-sm font-bold bg-white border-2 border-red-200 text-red-600 hover:bg-red-50">B+</button> <button onclick="filterByBloodType('B-')" class="blood-filter-btn px-3 py-1 rounded-lg text-sm font-bold bg-white border-2 border-red-200 text-red-600 hover:bg-red-50">B-</button> <button onclick="filterByBloodType('AB+')" class="blood-filter-btn px-3 py-1 rounded-lg text-sm font-bold bg-white border-2 border-red-200 text-red-600 hover:bg-red-50">AB+</button> <button onclick="filterByBloodType('AB-')" class="blood-filter-btn px-3 py-1 rounded-lg text-sm font-bold bg-white border-2 border-red-200 text-red-600 hover:bg-red-50">AB-</button> <button onclick="filterByBloodType('O+')" class="blood-filter-btn px-3 py-1 rounded-lg text-sm font-bold bg-white border-2 border-red-200 text-red-600 hover:bg-red-50">O+</button> <button onclick="filterByBloodType('O-')" class="blood-filter-btn px-3 py-1 rounded-lg text-sm font-bold bg-white border-2 border-red-200 text-red-600 hover:bg-red-50">O-</button>
+     </div><!-- Requests List -->
+     <div id="requests-list" class="grid gap-4 md:grid-cols-2 lg:grid-cols-3"><!-- Requests will be rendered here -->
+     </div>
+     <div id="no-requests" class="hidden text-center py-12">
+      <div class="text-6xl mb-4">
+       🩸
+      </div>
+      <h3 class="text-xl font-semibold text-gray-700 mb-2">No Active Requests</h3>
+      <p class="text-gray-500">All blood requests have been fulfilled. Thank you donors!</p>
+     </div>
+    </section><!-- Available Donors Tab -->
+    <section id="tab-donors" class="tab-content hidden">
+     <div class="text-center mb-8">
+      <h2 class="text-2xl font-bold text-gray-800 mb-2">Available Donors</h2>
+      <p class="text-gray-600">Connect with willing donors in your area</p>
+     </div>
+      <!-- Map showing donor locations -->
+      <div id="donor-map" class="w-full h-64 rounded-xl mb-6 shadow-sm"></div>
+     <!-- Blood Type Filter for Donors -->
+     <div class="flex flex-wrap gap-2 mb-6"><span class="text-sm font-medium text-gray-600 self-center">Blood Type:</span> <button onclick="filterDonors('all')" class="donor-filter-btn px-3 py-1 rounded-lg text-sm font-bold bg-red-600 text-white">All</button> <button onclick="filterDonors('A+')" class="donor-filter-btn px-3 py-1 rounded-lg text-sm font-bold bg-white border-2 border-red-200 text-red-600 hover:bg-red-50">A+</button> <button onclick="filterDonors('A-')" class="donor-filter-btn px-3 py-1 rounded-lg text-sm font-bold bg-white border-2 border-red-200 text-red-600 hover:bg-red-50">A-</button> <button onclick="filterDonors('B+')" class="donor-filter-btn px-3 py-1 rounded-lg text-sm font-bold bg-white border-2 border-red-200 text-red-600 hover:bg-red-50">B+</button> <button onclick="filterDonors('B-')" class="donor-filter-btn px-3 py-1 rounded-lg text-sm font-bold bg-white border-2 border-red-200 text-red-600 hover:bg-red-50">B-</button> <button onclick="filterDonors('AB+')" class="donor-filter-btn px-3 py-1 rounded-lg text-sm font-bold bg-white border-2 border-red-200 text-red-600 hover:bg-red-50">AB+</button> <button onclick="filterDonors('AB-')" class="donor-filter-btn px-3 py-1 rounded-lg text-sm font-bold bg-white border-2 border-red-200 text-red-600 hover:bg-red-50">AB-</button> <button onclick="filterDonors('O+')" class="donor-filter-btn px-3 py-1 rounded-lg text-sm font-bold bg-white border-2 border-red-200 text-red-600 hover:bg-red-50">O+</button> <button onclick="filterDonors('O-')" class="donor-filter-btn px-3 py-1 rounded-lg text-sm font-bold bg-white border-2 border-red-200 text-red-600 hover:bg-red-50">O-</button>
+     </div>
+     <!-- Donors List -->
+     <div id="donors-list" class="grid gap-4 md:grid-cols-2 lg:grid-cols-3"><!-- Donors will be rendered here -->
+     </div>
+     <div id="no-donors" class="hidden text-center py-12">
+      <div class="text-6xl mb-4">
+       💝
+      </div>
+      <h3 class="text-xl font-semibold text-gray-700 mb-2">No Donors Available</h3>
+      <p class="text-gray-500">Be the first to register as a donor!</p>
+     </div>
+    </section><!-- Blood Banks Tab -->
+    <section id="tab-bloodbanks" class="tab-content hidden">
+     <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6 flex items-start gap-3"><span class="text-2xl">📱</span>
+      <div>
+       <h3 class="font-semibold text-amber-800">Offline Access Available</h3>
+       <p class="text-sm text-amber-700">Blood bank locations are stored locally. Access anytime, even without internet!</p>
+      </div>
+     </div>
+     <div class="grid gap-4 md:grid-cols-2"><!-- Blood Bank 1 -->
+      <div class="glass-card rounded-xl p-5 card-hover border border-gray-100">
+       <div class="flex items-start justify-between mb-3">
+        <div class="bg-red-100 p-3 rounded-xl"><span class="text-3xl">🏥</span>
+        </div><span class="bg-green-100 text-green-700 text-xs px-2 py-1 rounded-full font-medium">Open 24/7</span>
+       </div>
+       <h3 class="font-bold text-gray-800 text-lg mb-1">City Central Blood Bank</h3>
+       <p class="text-gray-500 text-sm mb-3">📍 123 Main Street, Downtown</p>
+       <div class="flex flex-wrap gap-2 mb-4"><span class="bg-red-50 text-red-600 text-xs px-2 py-1 rounded font-semibold">A+ ✓</span> <span class="bg-red-50 text-red-600 text-xs px-2 py-1 rounded font-semibold">B+ ✓</span> <span class="bg-red-50 text-red-600 text-xs px-2 py-1 rounded font-semibold">O+ ✓</span> <span class="bg-gray-100 text-gray-400 text-xs px-2 py-1 rounded font-semibold">AB- Low</span>
+       </div>
+       <div class="flex gap-2"><a href="tel:+1234567890" class="flex-1 bg-red-600 hover:bg-red-700 text-white text-center py-2 rounded-lg text-sm font-medium transition">📞 Call</a> <a href="https://maps.google.com/?q=123+Main+Street+Downtown" target="_blank" rel="noopener noreferrer" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 text-center py-2 rounded-lg text-sm font-medium transition">🗺️ Directions</a>
+       </div>
+      </div><!-- Blood Bank 2 -->
+      <div class="glass-card rounded-xl p-5 card-hover border border-gray-100">
+       <div class="flex items-start justify-between mb-3">
+        <div class="bg-red-100 p-3 rounded-xl"><span class="text-3xl">🏥</span>
+        </div><span class="bg-green-100 text-green-700 text-xs px-2 py-1 rounded-full font-medium">Open Now</span>
+       </div>
+       <h3 class="font-bold text-gray-800 text-lg mb-1">Regional Medical Center</h3>
+       <p class="text-gray-500 text-sm mb-3">📍 456 Hospital Road, Medical District</p>
+       <div class="flex flex-wrap gap-2 mb-4"><span class="bg-red-50 text-red-600 text-xs px-2 py-1 rounded font-semibold">A+ ✓</span> <span class="bg-red-50 text-red-600 text-xs px-2 py-1 rounded font-semibold">A- ✓</span> <span class="bg-red-50 text-red-600 text-xs px-2 py-1 rounded font-semibold">O- ✓</span> <span class="bg-red-50 text-red-600 text-xs px-2 py-1 rounded font-semibold">B+ ✓</span>
+       </div>
+       <div class="flex gap-2"><a href="tel:+1234567891" class="flex-1 bg-red-600 hover:bg-red-700 text-white text-center py-2 rounded-lg text-sm font-medium transition">📞 Call</a> <a href="https://maps.google.com/?q=456+Hospital+Road+Medical+District" target="_blank" rel="noopener noreferrer" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 text-center py-2 rounded-lg text-sm font-medium transition">🗺️ Directions</a>
+       </div>
+      </div><!-- Blood Bank 3 -->
+      <div class="glass-card rounded-xl p-5 card-hover border border-gray-100">
+       <div class="flex items-start justify-between mb-3">
+        <div class="bg-red-100 p-3 rounded-xl"><span class="text-3xl">🏥</span>
+        </div><span class="bg-yellow-100 text-yellow-700 text-xs px-2 py-1 rounded-full font-medium">9AM - 9PM</span>
+       </div>
+       <h3 class="font-bold text-gray-800 text-lg mb-1">Community Health Center</h3>
+       <p class="text-gray-500 text-sm mb-3">📍 789 Wellness Ave, Suburb Area</p>
+       <div class="flex flex-wrap gap-2 mb-4"><span class="bg-red-50 text-red-600 text-xs px-2 py-1 rounded font-semibold">B- ✓</span> <span class="bg-red-50 text-red-600 text-xs px-2 py-1 rounded font-semibold">AB+ ✓</span> <span class="bg-gray-100 text-gray-400 text-xs px-2 py-1 rounded font-semibold">O+ Low</span>
+       </div>
+       <div class="flex gap-2"><a href="tel:+1234567892" class="flex-1 bg-red-600 hover:bg-red-700 text-white text-center py-2 rounded-lg text-sm font-medium transition">📞 Call</a> <a href="https://maps.google.com/?q=789+Wellness+Ave+Suburb" target="_blank" rel="noopener noreferrer" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 text-center py-2 rounded-lg text-sm font-medium transition">🗺️ Directions</a>
+       </div>
+      </div><!-- Blood Bank 4 -->
+      <div class="glass-card rounded-xl p-5 card-hover border border-gray-100">
+       <div class="flex items-start justify-between mb-3">
+        <div class="bg-red-100 p-3 rounded-xl"><span class="text-3xl">🏥</span>
+        </div><span class="bg-green-100 text-green-700 text-xs px-2 py-1 rounded-full font-medium">Open 24/7</span>
+       </div>
+       <h3 class="font-bold text-gray-800 text-lg mb-1">Emergency Blood Services</h3>
+       <p class="text-gray-500 text-sm mb-3">📍 321 Emergency Lane, City Center</p>
+       <div class="flex flex-wrap gap-2 mb-4"><span class="bg-red-50 text-red-600 text-xs px-2 py-1 rounded font-semibold">All Types ✓</span> <span class="bg-blue-50 text-blue-600 text-xs px-2 py-1 rounded font-semibold">Platelets ✓</span> <span class="bg-purple-50 text-purple-600 text-xs px-2 py-1 rounded font-semibold">Plasma ✓</span>
+       </div>
+       <div class="flex gap-2"><a href="tel:+1234567893" class="flex-1 bg-red-600 hover:bg-red-700 text-white text-center py-2 rounded-lg text-sm font-medium transition">📞 Call</a> <a href="https://maps.google.com/?q=321+Emergency+Lane+City+Center" target="_blank" rel="noopener noreferrer" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 text-center py-2 rounded-lg text-sm font-medium transition">🗺️ Directions</a>
+       </div>
+      </div>
+     </div>
+    </section><!-- Donate Tab -->
+    <section id="tab-donate" class="tab-content hidden">
+     <div class="max-w-2xl mx-auto">
+      <div class="text-center mb-8">
+       <div class="inline-block bg-red-100 p-4 rounded-full mb-4 blood-pulse"><span class="text-5xl">💝</span>
+       </div>
+       <h2 class="text-2xl font-bold text-gray-800 mb-2">Become a Lifesaver</h2>
+       <p class="text-gray-600">Register as a donor and help save lives in your community</p>
+      </div>
+      <form id="donor-form" class="glass-card rounded-2xl p-6 border border-gray-100">
+       <div class="grid gap-4 md:grid-cols-2">
+        <div><label class="block text-sm font-medium text-gray-700 mb-1">Full Name *</label> <input type="text" id="donor-name" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-red-500 focus:ring-2 focus:ring-red-200 outline-none transition" placeholder="Your name">
+        </div>
+        <div><label class="block text-sm font-medium text-gray-700 mb-1">Blood Type *</label> <select id="donor-blood-type" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-red-500 focus:ring-2 focus:ring-red-200 outline-none transition"> <option value="">Select Blood Type</option> <option value="A+">A+</option> <option value="A-">A-</option> <option value="B+">B+</option> <option value="B-">B-</option> <option value="AB+">AB+</option> <option value="AB-">AB-</option> <option value="O+">O+</option> <option value="O-">O-</option> </select>
+        </div>
+        <div><label class="block text-sm font-medium text-gray-700 mb-1">Phone Number *</label> <input type="tel" id="donor-phone" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-red-500 focus:ring-2 focus:ring-red-200 outline-none transition" placeholder="+1 234 567 8900">
+        </div>
+        <div><label class="block text-sm font-medium text-gray-700 mb-1">Location *</label> <input type="text" id="donor-location" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-red-500 focus:ring-2 focus:ring-red-200 outline-none transition" placeholder="City, Area">
+        </div>
+       </div>
+       <div class="mt-4"><label class="block text-sm font-medium text-gray-700 mb-1">Additional Notes</label> <textarea id="donor-notes" rows="2" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-red-500 focus:ring-2 focus:ring-red-200 outline-none transition resize-none" placeholder="Any medical conditions or preferences..."></textarea>
+       </div><button type="submit" id="donor-submit-btn" class="w-full mt-6 bg-red-600 hover:bg-red-700 text-white font-semibold py-4 rounded-xl transition flex items-center justify-center gap-2"> <span>💝</span> Register as Donor </button>
+      </form>
+      <div id="donor-success" class="hidden text-center py-8">
+       <div class="text-6xl mb-4">
+        ✅
+       </div>
+       <h3 class="text-xl font-bold text-green-700 mb-2">Registration Successful!</h3>
+       <p class="text-gray-600">Thank you for registering as a donor. You'll be notified when someone needs your blood type.</p>
+      </div>
+     </div>
+    </section><!-- Blood Drives Tab -->
+    <section id="tab-drives" class="tab-content hidden">
+     <div class="text-center mb-8">
+      <h2 class="text-2xl font-bold text-gray-800 mb-2">Upcoming Blood Drives</h2>
+      <p class="text-gray-600">Join a blood donation camp near you</p>
+     </div>
+     <div class="grid gap-4 md:grid-cols-2"><!-- Drive 1 -->
+      <div class="glass-card rounded-xl overflow-hidden card-hover border border-gray-100">
+       <div class="bg-gradient-to-r from-red-500 to-rose-600 p-4 text-white">
+        <div class="flex items-center justify-between"><span class="bg-white/20 px-3 py-1 rounded-full text-sm font-medium">📅 Tomorrow</span> <span class="text-2xl">🎯</span>
+        </div>
+        <h3 class="font-bold text-xl mt-3">Community Blood Drive</h3>
+        <p class="text-rose-100 text-sm">City Convention Center</p>
+       </div>
+       <div class="p-4">
+        <div class="flex items-center gap-2 text-gray-600 mb-2"><span>🕐</span> <span class="text-sm">9:00 AM - 5:00 PM</span>
+        </div>
+        <div class="flex items-center gap-2 text-gray-600 mb-4"><span>📍</span> <span class="text-sm">100 Convention Blvd, Downtown</span>
+        </div>
+        <div class="flex items-center justify-between">
+         <div class="flex items-center gap-1"><span class="text-green-600 font-semibold">45</span> <span class="text-gray-500 text-sm">slots available</span>
+         </div><button onclick="registerForDrive('Community Blood Drive')" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Register</button>
+        </div>
+       </div>
+      </div><!-- Drive 2 -->
+      <div class="glass-card rounded-xl overflow-hidden card-hover border border-gray-100">
+       <div class="bg-gradient-to-r from-purple-500 to-indigo-600 p-4 text-white">
+        <div class="flex items-center justify-between"><span class="bg-white/20 px-3 py-1 rounded-full text-sm font-medium">📅 This Weekend</span> <span class="text-2xl">🏢</span>
+        </div>
+        <h3 class="font-bold text-xl mt-3">Corporate Donation Camp</h3>
+        <p class="text-purple-100 text-sm">Tech Park Campus</p>
+       </div>
+       <div class="p-4">
+        <div class="flex items-center gap-2 text-gray-600 mb-2"><span>🕐</span> <span class="text-sm">10:00 AM - 4:00 PM</span>
+        </div>
+        <div class="flex items-center gap-2 text-gray-600 mb-4"><span>📍</span> <span class="text-sm">Tech Park, Building A</span>
+        </div>
+        <div class="flex items-center justify-between">
+         <div class="flex items-center gap-1"><span class="text-green-600 font-semibold">120</span> <span class="text-gray-500 text-sm">slots available</span>
+         </div><button onclick="registerForDrive('Corporate Donation Camp')" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Register</button>
+        </div>
+       </div>
+      </div><!-- Drive 3 -->
+      <div class="glass-card rounded-xl overflow-hidden card-hover border border-gray-100">
+       <div class="bg-gradient-to-r from-emerald-500 to-teal-600 p-4 text-white">
+        <div class="flex items-center justify-between"><span class="bg-white/20 px-3 py-1 rounded-full text-sm font-medium">📅 Next Week</span> <span class="text-2xl">🎓</span>
+        </div>
+        <h3 class="font-bold text-xl mt-3">University Blood Camp</h3>
+        <p class="text-emerald-100 text-sm">State University Campus</p>
+       </div>
+       <div class="p-4">
+        <div class="flex items-center gap-2 text-gray-600 mb-2"><span>🕐</span> <span class="text-sm">8:00 AM - 6:00 PM</span>
+        </div>
+        <div class="flex items-center gap-2 text-gray-600 mb-4"><span>📍</span> <span class="text-sm">University Medical Hall</span>
+        </div>
+        <div class="flex items-center justify-between">
+         <div class="flex items-center gap-1"><span class="text-green-600 font-semibold">200</span> <span class="text-gray-500 text-sm">slots available</span>
+         </div><button onclick="registerForDrive('University Blood Camp')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Register</button>
+        </div>
+       </div>
+      </div><!-- Drive 4 -->
+      <div class="glass-card rounded-xl overflow-hidden card-hover border border-gray-100">
+       <div class="bg-gradient-to-r from-amber-500 to-orange-600 p-4 text-white">
+        <div class="flex items-center justify-between"><span class="bg-white/20 px-3 py-1 rounded-full text-sm font-medium">📅 Monthly</span> <span class="text-2xl">⛪</span>
+        </div>
+        <h3 class="font-bold text-xl mt-3">Temple Blood Donation</h3>
+        <p class="text-amber-100 text-sm">Sri Lakshmi Temple</p>
+       </div>
+       <div class="p-4">
+        <div class="flex items-center gap-2 text-gray-600 mb-2"><span>🕐</span> <span class="text-sm">Every Sunday, 7:00 AM - 1:00 PM</span>
+        </div>
+        <div class="flex items-center gap-2 text-gray-600 mb-4"><span>📍</span> <span class="text-sm">Temple Road, Old City</span>
+        </div>
+        <div class="flex items-center justify-between">
+         <div class="flex items-center gap-1"><span class="text-green-600 font-semibold">30</span> <span class="text-gray-500 text-sm">slots this week</span>
+         </div><button onclick="registerForDrive('Temple Blood Donation')" class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Register</button>
+        </div>
+       </div>
+      </div>
+       <div class="mt-3 grid gap-2 md:grid-cols-2">
+        <div class="glass-card rounded-xl p-4 border">
+          <h4 class="font-semibold">University Blood Camp</h4>
+          <p class="text-sm text-gray-600">View participants who registered for this camp.</p>
+          <div class="mt-3 flex gap-2"><button onclick="showCampParticipants('University Blood Camp')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-lg">View Participants</button></div>
+        </div>
+       </div>
+       <!-- Camp participants panel -->
+       <div id="camp-donors" class="hidden mt-6">
+        <h3 class="text-lg font-bold mb-3">Camp Participants</h3>
+        <div id="camp-donors-content" class="grid gap-4 md:grid-cols-2"></div>
+       </div>
+     </div>
+    </section><!-- Request Blood Tab -->
+    <section id="tab-request" class="tab-content hidden">
+     <div class="max-w-2xl mx-auto">
+      <div class="bg-red-50 border border-red-200 rounded-xl p-4 mb-6 flex items-start gap-3"><span class="text-2xl">⚠️</span>
+       <div>
+        <h3 class="font-semibold text-red-800">Emergency Blood Request</h3>
+        <p class="text-sm text-red-700">This form is for urgent blood requirements. Please provide accurate information for faster response.</p>
+       </div>
+      </div>
+      <form id="request-form" class="glass-card rounded-2xl p-6 border border-gray-100">
+       <div class="grid gap-4 md:grid-cols-2">
+        <div><label class="block text-sm font-medium text-gray-700 mb-1">Patient Name *</label> <input type="text" id="patient-name" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-red-500 focus:ring-2 focus:ring-red-200 outline-none transition" placeholder="Patient's name">
+        </div>
+        <div><label class="block text-sm font-medium text-gray-700 mb-1">Blood Type Needed *</label> <select id="blood-type-needed" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-red-500 focus:ring-2 focus:ring-red-200 outline-none transition"> <option value="">Select Blood Type</option> <option value="A+">A+</option> <option value="A-">A-</option> <option value="B+">B+</option> <option value="B-">B-</option> <option value="AB+">AB+</option> <option value="AB-">AB-</option> <option value="O+">O+</option> <option value="O-">O-</option> <option value="Platelets">Platelets (Any Type)</option> </select>
+        </div>
+        <div><label class="block text-sm font-medium text-gray-700 mb-1">Units Required *</label> <input type="number" id="units-needed" min="1" max="10" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-red-500 focus:ring-2 focus:ring-red-200 outline-none transition" placeholder="Number of units">
+        </div>
+        <div><label class="block text-sm font-medium text-gray-700 mb-1">Urgency Level *</label> <select id="urgency-level" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-red-500 focus:ring-2 focus:ring-red-200 outline-none transition"> <option value="">Select Urgency</option> <option value="critical">🔴 Critical - Within 2 hours</option> <option value="urgent">🟠 Urgent - Within 24 hours</option> <option value="normal">🟢 Normal - Within 48 hours</option> </select>
+        </div>
+        <div><label class="block text-sm font-medium text-gray-700 mb-1">Contact Number *</label> <input type="tel" id="contact-phone" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-red-500 focus:ring-2 focus:ring-red-200 outline-none transition" placeholder="+1 234 567 8900">
+        </div>
+        <div><label class="block text-sm font-medium text-gray-700 mb-1">Hospital/Location *</label> <input type="text" id="hospital-location" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-red-500 focus:ring-2 focus:ring-red-200 outline-none transition" placeholder="Hospital name and address">
+        </div>
+       </div>
+       <div class="mt-4"><label class="block text-sm font-medium text-gray-700 mb-1">Medical Details</label> <textarea id="medical-notes" rows="2" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-red-500 focus:ring-2 focus:ring-red-200 outline-none transition resize-none" placeholder="Reason for transfusion (e.g., Dengue, Surgery, Accident)..."></textarea>
+       </div><button type="submit" id="request-submit-btn" class="w-full mt-6 bg-red-600 hover:bg-red-700 text-white font-semibold py-4 rounded-xl transition flex items-center justify-center gap-2"> <span>🆘</span> Submit Blood Request </button>
+      </form>
+      <div id="request-success" class="hidden text-center py-8">
+       <div class="text-6xl mb-4">
+        ✅
+       </div>
+       <h3 class="text-xl font-bold text-green-700 mb-2">Request Submitted!</h3>
+       <p class="text-gray-600">Your blood request has been posted. Donors will be notified immediately.</p><button onclick="showTab('requests')" class="mt-4 bg-red-600 hover:bg-red-700 text-white px-6 py-2 rounded-lg font-medium transition">View Live Requests</button>
+      </div>
+     </div>
+    </section>
+   </main><!-- Toast Notification -->
+   <div id="toast" class="fixed bottom-4 right-4 bg-gray-800 text-white px-6 py-3 rounded-xl shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 z-50"><span id="toast-message">Notification</span>
+   </div><!-- Drive Registration Modal -->
+   <div id="drive-modal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 slide-in">
+     <h3 class="text-xl font-bold text-gray-800 mb-2">Register for Blood Drive</h3>
+     <p id="drive-name" class="text-gray-600 mb-4"></p>
+     <form id="drive-form">
+      <div class="space-y-4">
+       <div><label class="block text-sm font-medium text-gray-700 mb-1">Your Name *</label> <input type="text" id="drive-reg-name" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-red-500 focus:ring-2 focus:ring-red-200 outline-none transition">
+       </div>
+       <div><label class="block text-sm font-medium text-gray-700 mb-1">Phone Number *</label> <input type="tel" id="drive-reg-phone" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-red-500 focus:ring-2 focus:ring-red-200 outline-none transition">
+       </div>
+       <div><label class="block text-sm font-medium text-gray-700 mb-1">Blood Type *</label> <select id="drive-reg-blood" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-red-500 focus:ring-2 focus:ring-red-200 outline-none transition"> <option value="">Select Blood Type</option> <option value="A+">A+</option> <option value="A-">A-</option> <option value="B+">B+</option> <option value="B-">B-</option> <option value="AB+">AB+</option> <option value="AB-">AB-</option> <option value="O+">O+</option> <option value="O-">O-</option> </select>
+       </div>
+      </div>
+      <div class="flex gap-3 mt-6"><button type="button" onclick="closeDriveModal()" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-xl font-medium transition">Cancel</button> <button type="submit" class="flex-1 bg-red-600 hover:bg-red-700 text-white py-3 rounded-xl font-medium transition">Confirm</button>
+      </div>
+     </form>
+    </div>
+   </div>
+  </div>
+  <script>
+    // Login Handler
+    function handleLogin() {
+      const email = document.getElementById('login-email').value;
+      const password = document.getElementById('login-password').value;
+      
+      if (!email || !password) {
+        alert('Please enter both email and password');
+        return;
+      }
+      
+      // Simulate login
+      if (email.length > 0 && password.length > 0) {
+        document.getElementById('login-section').classList.add('hidden');
+        document.getElementById('app').classList.remove('hidden');
+        showToast('Welcome! Login successful');
+      }
+    }
+    
+    // Register Handler
+    function handleRegister() {
+      const email = prompt('Enter your email:');
+      if (!email) return;
+      
+      const password = prompt('Create a password:');
+      if (!password) return;
+      
+      const name = prompt('Enter your full name:');
+      if (!name) return;
+      
+      alert(`Registration successful!\n\nEmail: ${email}\nName: ${name}\n\nYou can now login.`);
+    }
+    
+    // Allow Enter key to submit login
+    document.addEventListener('DOMContentLoaded', function() {
+      const emailInput = document.getElementById('login-email');
+      const passwordInput = document.getElementById('login-password');
+      
+      if (emailInput) {
+        emailInput.addEventListener('keypress', function(e) {
+          if (e.key === 'Enter') handleLogin();
+        });
+      }
+      
+      if (passwordInput) {
+        passwordInput.addEventListener('keypress', function(e) {
+          if (e.key === 'Enter') handleLogin();
+        });
+      }
+    });
+
+    // Dark Mode Toggle
+    function toggleDarkMode() {
+      const htmlElement = document.documentElement;
+      htmlElement.classList.toggle('dark');
+      
+      // Save preference
+      if (htmlElement.classList.contains('dark')) {
+        localStorage.setItem('darkMode', 'true');
+      } else {
+        localStorage.setItem('darkMode', 'false');
+      }
+    }
+    
+    // Load dark mode preference on page load
+    window.addEventListener('load', function() {
+      const isDarkMode = localStorage.getItem('darkMode') === 'true';
+      if (isDarkMode) {
+        document.documentElement.classList.add('dark');
+      }
+    });
+
+    // Default configuration
+    const defaultConfig = {
+      app_title: 'Red Radius',
+      emergency_hotline: '1800-XXX-XXXX',
+      tagline: 'Every Drop Saves a Life',
+      primary_color: '#dc2626',
+      secondary_color: '#ffffff',
+      text_color: '#1f2937',
+      accent_color: '#991b1b',
+      surface_color: '#fef2f2'
+    };
+
+    let config = { ...defaultConfig };
+    let allRequests = [];
+    let currentFilter = 'all';
+    let currentBloodFilter = 'all';
+    let isLoading = false;
+
+    // Sample Donors for all blood types (prefilled with lat/lng to avoid geocoding where possible)
+    const sampleDonors = [
+      { type: 'donor', name: 'Rajesh Kumar', blood_type: 'A+', phone: '+91-9876543210', location: 'Downtown, City Center', lat: 12.9716, lng: 77.5946, status: 'available', units_needed: 0, urgency: 'normal', created_at: new Date(Date.now() - 2*24*60*60*1000).toISOString(), __backendId: 'donor_a_plus_1' },
+      { type: 'donor', name: 'Priya Singh', blood_type: 'A-', phone: '+91-9876543211', location: 'East District', lat: 12.9750, lng: 77.5990, status: 'available', units_needed: 0, urgency: 'normal', created_at: new Date(Date.now() - 1*24*60*60*1000).toISOString(), __backendId: 'donor_a_minus_1' },
+      { type: 'donor', name: 'Arun Verma', blood_type: 'B+', phone: '+91-9876543212', location: 'West Side Hospital', lat: 12.9700, lng: 77.5900, status: 'available', units_needed: 0, urgency: 'normal', created_at: new Date(Date.now() - 3*24*60*60*1000).toISOString(), __backendId: 'donor_b_plus_1' },
+      { type: 'donor', name: 'Deepak Nair', blood_type: 'B-', phone: '+91-9876543213', location: 'Medical Complex', lat: 12.9650, lng: 77.6000, status: 'available', units_needed: 0, urgency: 'normal', created_at: new Date(Date.now() - 5*24*60*60*1000).toISOString(), __backendId: 'donor_b_minus_1' },
+      { type: 'donor', name: 'Vikram Sharma', blood_type: 'AB+', phone: '+91-9876543214', location: 'North Gate Area', lat: 12.9800, lng: 77.5950, status: 'available', units_needed: 0, urgency: 'normal', created_at: new Date(Date.now() - 1*24*60*60*1000).toISOString(), __backendId: 'donor_ab_plus_1' },
+      { type: 'donor', name: 'Meena Patel', blood_type: 'AB-', phone: '+91-9876543215', location: 'South City', lat: 12.9600, lng: 77.5900, status: 'available', units_needed: 0, urgency: 'normal', created_at: new Date(Date.now() - 4*24*60*60*1000).toISOString(), __backendId: 'donor_ab_minus_1' },
+      { type: 'donor', name: 'Rohit Gupta', blood_type: 'O+', phone: '+91-9876543216', location: 'Central Market', lat: 12.9730, lng: 77.5800, status: 'available', units_needed: 0, urgency: 'normal', created_at: new Date(Date.now() - 2*24*60*60*1000).toISOString(), __backendId: 'donor_o_plus_1' },
+      { type: 'donor', name: 'Anjali Reddy', blood_type: 'O-', phone: '+91-9876543217', location: 'University Campus', lat: 12.9800, lng: 77.6000, status: 'available', units_needed: 0, urgency: 'normal', role: 'student', registered_for: 'University Blood Camp', last_donated: new Date(Date.now() - 90*24*60*60*1000).toISOString(), created_at: new Date(Date.now() - 6*24*60*60*1000).toISOString(), __backendId: 'donor_o_minus_1' },
+      { type: 'donor', name: 'Suresh Menon', blood_type: 'A+', phone: '+91-9876543218', location: 'Tech Park', lat: 12.9720, lng: 77.6000, status: 'available', units_needed: 0, urgency: 'normal', role: 'adult', registered_for: 'University Blood Camp', last_donated: new Date(Date.now() - 180*24*60*60*1000).toISOString(), created_at: new Date(Date.now() - 7*24*60*60*1000).toISOString(), __backendId: 'donor_a_plus_2' },
+      { type: 'donor', name: 'Natasha Khan', blood_type: 'O+', phone: '+91-9876543219', location: 'Downtown', lat: 12.9710, lng: 77.5920, status: 'available', units_needed: 0, urgency: 'normal', role: 'student', registered_for: 'University Blood Camp', last_donated: new Date(Date.now() - 120*24*60*60*1000).toISOString(), created_at: new Date(Date.now() - 3*60*60*1000).toISOString(), __backendId: 'donor_o_plus_2' },
+      { type: 'donor', name: 'Sanjay Rao', blood_type: 'B+', phone: '+91-9876543220', location: 'Hospital Street', lat: 12.9680, lng: 77.5950, status: 'available', units_needed: 0, urgency: 'normal', role: 'adult', registered_for: '', last_donated: new Date(Date.now() - 365*24*60*60*1000).toISOString(), created_at: new Date(Date.now() - 12*60*60*1000).toISOString(), __backendId: 'donor_b_plus_2' },
+      { type: 'donor', name: 'Divya Iyer', blood_type: 'AB+', phone: '+91-9876543221', location: 'Garden City', lat: 12.9690, lng: 77.5980, status: 'available', units_needed: 0, urgency: 'normal', role: 'student', registered_for: '', last_donated: new Date(Date.now() - 200*24*60*60*1000).toISOString(), created_at: new Date(Date.now() - 8*60*60*1000).toISOString(), __backendId: 'donor_ab_plus_2' }
+    ];
+
+    // Initialize Element SDK
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange: async (newConfig) => {
+          config = { ...defaultConfig, ...newConfig };
+          applyConfig();
+        },
+        mapToCapabilities: (cfg) => ({
+          recolorables: [
+            {
+              get: () => cfg.primary_color || defaultConfig.primary_color,
+              set: (v) => { cfg.primary_color = v; window.elementSdk.setConfig({ primary_color: v }); }
+            },
+            {
+              get: () => cfg.secondary_color || defaultConfig.secondary_color,
+              set: (v) => { cfg.secondary_color = v; window.elementSdk.setConfig({ secondary_color: v }); }
+            },
+            {
+              get: () => cfg.text_color || defaultConfig.text_color,
+              set: (v) => { cfg.text_color = v; window.elementSdk.setConfig({ text_color: v }); }
+            },
+            {
+              get: () => cfg.accent_color || defaultConfig.accent_color,
+              set: (v) => { cfg.accent_color = v; window.elementSdk.setConfig({ accent_color: v }); }
+            },
+            {
+              get: () => cfg.surface_color || defaultConfig.surface_color,
+              set: (v) => { cfg.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); }
+            }
+          ],
+          borderables: [],
+          fontEditable: undefined,
+          fontSizeable: undefined
+        }),
+        mapToEditPanelValues: (cfg) => new Map([
+          ['app_title', cfg.app_title || defaultConfig.app_title],
+          ['emergency_hotline', cfg.emergency_hotline || defaultConfig.emergency_hotline],
+          ['tagline', cfg.tagline || defaultConfig.tagline]
+        ])
+      });
+    }
+
+    // Apply configuration to UI
+    function applyConfig() {
+      document.getElementById('header-title').textContent = config.app_title || defaultConfig.app_title;
+      document.getElementById('header-tagline').textContent = config.tagline || defaultConfig.tagline;
+      document.getElementById('hotline-text').textContent = config.emergency_hotline || defaultConfig.emergency_hotline;
+      
+      const hotlineBtn = document.getElementById('hotline-btn');
+      const phone = (config.emergency_hotline || defaultConfig.emergency_hotline).replace(/[^0-9]/g, '');
+      hotlineBtn.href = `tel:${phone}`;
+    }
+
+    // Data handler for Data SDK
+    const dataHandler = {
+      onDataChanged(data) {
+        allRequests = data.filter(d => d.type === 'request' && d.status === 'active');
+        renderRequests();
+      }
+    };
+
+    // Initialize Data SDK
+    async function initDataSdk() {
+      if (window.dataSdk) {
+        const result = await window.dataSdk.init(dataHandler);
+        if (!result.isOk) {
+          console.error('Failed to initialize Data SDK');
+        }
+      }
+    }
+
+    // Tab switching
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-content').forEach(tab => {
+        tab.classList.add('hidden');
+      });
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+      document.getElementById(`tab-${tabName}`).classList.add('slide-in');
+      
+      document.querySelectorAll('[data-tab]').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.classList.add('bg-red-600', 'text-white');
+          btn.classList.remove('text-gray-600', 'hover:bg-gray-100');
+        } else {
+          btn.classList.remove('bg-red-600', 'text-white');
+          btn.classList.add('text-gray-600', 'hover:bg-gray-100');
+        }
+      });
+    }
+
+    function showTab(tabName) {
+      switchTab(tabName);
+    }
+
+    // Filter requests
+    function filterRequests(urgency) {
+      currentFilter = urgency;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.classList.remove('bg-red-600', 'text-white');
+        btn.classList.add('bg-gray-100', 'text-gray-600');
+      });
+      event.target.classList.add('bg-red-600', 'text-white');
+      event.target.classList.remove('bg-gray-100', 'text-gray-600');
+      renderRequests();
+    }
+
+    function filterByBloodType(type) {
+      currentBloodFilter = type;
+      document.querySelectorAll('.blood-filter-btn').forEach(btn => {
+        if (btn.textContent.trim() === type || (type === 'all' && btn.textContent.trim() === 'All')) {
+          btn.classList.add('bg-red-600', 'text-white');
+          btn.classList.remove('bg-white', 'text-red-600');
+        } else {
+          btn.classList.remove('bg-red-600', 'text-white');
+          btn.classList.add('bg-white', 'text-red-600');
+        }
+      });
+      renderRequests();
+    }
+
+    // Render requests list
+    function renderRequests() {
+      const container = document.getElementById('requests-list');
+      const noRequests = document.getElementById('no-requests');
+      
+      let filtered = allRequests;
+      
+      if (currentFilter !== 'all') {
+        filtered = filtered.filter(r => r.urgency === currentFilter);
+      }
+      
+      if (currentBloodFilter !== 'all') {
+        filtered = filtered.filter(r => r.blood_type === currentBloodFilter);
+      }
+      
+      if (filtered.length === 0) {
+        container.innerHTML = '';
+        noRequests.classList.remove('hidden');
+        return;
+      }
+      
+      noRequests.classList.add('hidden');
+      
+      const existingCards = new Map(
+        [...container.children].map(el => [el.dataset.id, el])
+      );
+      
+      filtered.forEach(request => {
+        const urgencyConfig = {
+          critical: { icon: '🔴', bg: 'bg-red-50', border: 'border-red-300', badge: 'bg-red-600', class: 'urgency-critical' },
+          urgent: { icon: '🟠', bg: 'bg-orange-50', border: 'border-orange-300', badge: 'bg-orange-500', class: '' },
+          normal: { icon: '🟢', bg: 'bg-green-50', border: 'border-green-300', badge: 'bg-green-500', class: '' }
+        };
+        
+        const uc = urgencyConfig[request.urgency] || urgencyConfig.normal;
+        const timeAgo = getTimeAgo(request.created_at);
+        
+        if (existingCards.has(request.__backendId)) {
+          const card = existingCards.get(request.__backendId);
+          card.querySelector('.time-ago').textContent = timeAgo;
+          existingCards.delete(request.__backendId);
+        } else {
+          const card = document.createElement('div');
+          card.dataset.id = request.__backendId;
+          card.className = `glass-card rounded-xl p-5 card-hover border-2 ${uc.border} ${uc.class}`;
+          card.innerHTML = `
+            <div class="flex items-start justify-between mb-3">
+              <div class="flex items-center gap-3">
+                <div class="bg-red-600 text-white text-2xl font-bold w-14 h-14 rounded-xl flex items-center justify-center">
+                  ${request.blood_type}
+                </div>
+                <div>
+                  <h3 class="font-bold text-gray-800">${request.name}</h3>
+                  <p class="text-gray-500 text-sm time-ago">${timeAgo}</p>
+                </div>
+              </div>
+              <span class="${uc.badge} text-white text-xs px-2 py-1 rounded-full font-medium">
+                ${uc.icon} ${request.urgency.charAt(0).toUpperCase() + request.urgency.slice(1)}
+              </span>
+            </div>
+            <div class="space-y-2 mb-4">
+              <div class="flex items-center gap-2 text-gray-600 text-sm">
+                <span>📍</span>
+                <span>${request.location}</span>
+              </div>
+              <div class="flex items-center gap-2 text-gray-600 text-sm">
+                <span>🩸</span>
+                <span>${request.units_needed} unit(s) needed</span>
+              </div>
+              ${request.notes ? `<div class="flex items-center gap-2 text-gray-600 text-sm"><span>📋</span><span>${request.notes}</span></div>` : ''}
+            </div>
+            <div class="flex gap-2">
+              <a href="tel:${request.phone}" class="flex-1 bg-red-600 hover:bg-red-700 text-white text-center py-2 rounded-lg text-sm font-medium transition flex items-center justify-center gap-1">
+                <span>📞</span> Call Now
+              </a>
+              <button onclick="markAsFulfilled('${request.__backendId}')" class="flex-1 bg-green-100 hover:bg-green-200 text-green-700 text-center py-2 rounded-lg text-sm font-medium transition">
+                ✓ I Can Help
+              </button>
+            </div>
+          `;
+          container.appendChild(card);
+        }
+      });
+      
+      existingCards.forEach(el => el.remove());
+    }
+
+    // Render donors list
+    let currentDonorFilter = 'all';
+    
+    function renderDonors() {
+      const container = document.getElementById('donors-list');
+      const noDonors = document.getElementById('no-donors');
+      
+      let filtered = sampleDonors;
+      
+      if (currentDonorFilter !== 'all') {
+        filtered = filtered.filter(d => d.blood_type === currentDonorFilter);
+      }
+      
+      if (filtered.length === 0) {
+        container.innerHTML = '';
+        noDonors.classList.remove('hidden');
+        return;
+      }
+      
+      noDonors.classList.add('hidden');
+      container.innerHTML = '';
+      
+      filtered.forEach(donor => {
+        const timeAgo = getTimeAgo(donor.created_at);
+        
+        const card = document.createElement('div');
+        card.dataset.id = donor.__backendId;
+        card.className = 'glass-card rounded-xl p-5 card-hover border-2 border-green-300';
+        card.innerHTML = `
+          <div class="flex items-start justify-between mb-3">
+            <div class="flex items-center gap-3">
+              <div class="bg-green-600 text-white text-2xl font-bold w-14 h-14 rounded-xl flex items-center justify-center">
+                ${donor.blood_type}
+              </div>
+              <div>
+                <h3 class="font-bold text-gray-800">${donor.name}</h3>
+                <p class="text-gray-500 text-sm">${timeAgo}</p>
+              </div>
+            </div>
+            <span class="bg-green-600 text-white text-xs px-2 py-1 rounded-full font-medium">
+              💚 Available
+            </span>
+          </div>
+          <div class="space-y-2 mb-4">
+            <div class="flex items-center gap-2 text-gray-600 text-sm">
+              <span>📍</span>
+              <span>${donor.location}</span>
+            </div>
+            <div class="flex items-center gap-2 text-gray-600 text-sm">
+              <span>🎯</span>
+              <span>Willing to donate</span>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <a href="tel:${donor.phone}" class="flex-1 bg-green-600 hover:bg-green-700 text-white text-center py-2 rounded-lg text-sm font-medium transition flex items-center justify-center gap-1">
+              <span>📞</span> Contact
+            </a>
+            <button onclick="viewDonorDetails('${donor.name}', '${donor.blood_type}')" class="flex-1 bg-blue-100 hover:bg-blue-200 text-blue-700 text-center py-2 rounded-lg text-sm font-medium transition">
+              ℹ️ Details
+            </button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+      // update map markers after rendering list
+      try { if (typeof updateDonorMarkers === 'function') updateDonorMarkers(); } catch(e) { console.warn('Map update failed', e); }
+    }
+    
+    function filterDonors(type) {
+      currentDonorFilter = type;
+      document.querySelectorAll('.donor-filter-btn').forEach(btn => {
+        if (btn.textContent.trim() === type || (type === 'all' && btn.textContent.trim() === 'All')) {
+          btn.classList.add('bg-red-600', 'text-white');
+          btn.classList.remove('bg-white', 'text-red-600');
+        } else {
+          btn.classList.remove('bg-red-600', 'text-white');
+          btn.classList.add('bg-white', 'text-red-600');
+        }
+      });
+      renderDonors();
+    }
+    
+    function viewDonorDetails(name, bloodType) {
+      showToast(`Contacting ${name} (${bloodType})...`);
+    }
+
+    // Time ago helper
+    function getTimeAgo(dateString) {
+      const date = new Date(dateString);
+      const now = new Date();
+      const diff = Math.floor((now - date) / 1000);
+      
+      if (diff < 60) return 'Just now';
+      if (diff < 3600) return `${Math.floor(diff / 60)} min ago`;
+      if (diff < 86400) return `${Math.floor(diff / 3600)} hours ago`;
+      return `${Math.floor(diff / 86400)} days ago`;
+    }
+
+    // Mark request as fulfilled
+    async function markAsFulfilled(id) {
+      const request = allRequests.find(r => r.__backendId === id);
+      if (request && window.dataSdk) {
+        const result = await window.dataSdk.update({ ...request, status: 'fulfilled' });
+        if (result.isOk) {
+          showToast('Thank you! The requester will be notified.');
+        } else {
+          showToast('Failed to update. Please try again.');
+        }
+      }
+    }
+
+    // Form submissions
+    document.getElementById('request-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      if (allRequests.length >= 999) {
+        showToast('Maximum requests limit reached. Please try later.');
+        return;
+      }
+      
+      const btn = document.getElementById('request-submit-btn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="animate-spin">⏳</span> Submitting...';
+      
+      const requestData = {
+        type: 'request',
+        name: document.getElementById('patient-name').value,
+        blood_type: document.getElementById('blood-type-needed').value,
+        units_needed: parseInt(document.getElementById('units-needed').value),
+        urgency: document.getElementById('urgency-level').value,
+        phone: document.getElementById('contact-phone').value,
+        location: document.getElementById('hospital-location').value,
+        notes: document.getElementById('medical-notes').value,
+        status: 'active',
+        created_at: new Date().toISOString()
+      };
+      
+      if (window.dataSdk) {
+        const result = await window.dataSdk.create(requestData);
+        
+        btn.disabled = false;
+        btn.innerHTML = '<span>🆘</span> Submit Blood Request';
+        
+        if (result.isOk) {
+          document.getElementById('request-form').classList.add('hidden');
+          document.getElementById('request-success').classList.remove('hidden');
+          e.target.reset();
+        } else {
+          showToast('Failed to submit request. Please try again.');
+        }
+      }
+    });
+
+    document.getElementById('donor-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      if (allRequests.length >= 999) {
+        showToast('Maximum registrations reached. Please try later.');
+        return;
+      }
+      
+      const btn = document.getElementById('donor-submit-btn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="animate-spin">⏳</span> Registering...';
+      
+      const donorData = {
+        type: 'donor',
+        name: document.getElementById('donor-name').value,
+        blood_type: document.getElementById('donor-blood-type').value,
+        phone: document.getElementById('donor-phone').value,
+        location: document.getElementById('donor-location').value,
+        notes: document.getElementById('donor-notes').value,
+        status: 'active',
+        units_needed: 0,
+        urgency: 'normal',
+        created_at: new Date().toISOString()
+      };
+      
+      if (window.dataSdk) {
+        const result = await window.dataSdk.create(donorData);
+        
+        btn.disabled = false;
+        btn.innerHTML = '<span>💝</span> Register as Donor';
+        
+        if (result.isOk) {
+          document.getElementById('donor-form').classList.add('hidden');
+          document.getElementById('donor-success').classList.remove('hidden');
+          e.target.reset();
+        } else {
+          showToast('Failed to register. Please try again.');
+        }
+      }
+    });
+
+    // Blood drive registration
+    let currentDrive = '';
+    
+    function registerForDrive(driveName) {
+      currentDrive = driveName;
+      document.getElementById('drive-name').textContent = driveName;
+      document.getElementById('drive-modal').classList.remove('hidden');
+    }
+    
+    function closeDriveModal() {
+      document.getElementById('drive-modal').classList.add('hidden');
+      document.getElementById('drive-form').reset();
+    }
+
+    // Show camp participants for a specific drive
+    function showCampParticipants(campName) {
+      renderCampDonors(campName);
+      const panel = document.getElementById('camp-donors');
+      if (panel) panel.classList.remove('hidden');
+      const el = document.getElementById('camp-donors');
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function renderCampDonors(campName) {
+      const container = document.getElementById('camp-donors-content');
+      if (!container) return;
+      container.innerHTML = '';
+
+      const campDonors = sampleDonors.filter(d => d.registered_for === campName);
+
+      // separate by role
+      const students = campDonors.filter(d => d.role === 'student');
+      const adults = campDonors.filter(d => d.role === 'adult');
+
+      const buildGroupHtml = (list) => {
+        if (!list || list.length === 0) return '<div class="p-4 glass-card rounded-xl">No participants</div>';
+        // group by blood type
+        const byBlood = list.reduce((acc, d) => {
+          (acc[d.blood_type] = acc[d.blood_type] || []).push(d);
+          return acc;
+        }, {});
+
+        let out = '';
+        Object.keys(byBlood).sort().forEach(bt => {
+          out += `<div class="p-4 glass-card rounded-xl"><h4 class="font-semibold mb-2">${bt}</h4>`;
+          byBlood[bt].forEach(d => {
+            const last = d.last_donated ? new Date(d.last_donated).toLocaleDateString() : 'Unknown';
+            out += `<div class="text-sm text-gray-700 mb-1"><strong>${escapeHtml(d.name)}</strong> — ${escapeHtml(d.phone || '')} — Last donated: ${last}</div>`;
+          });
+          out += `</div>`;
+        });
+        return out;
+      };
+
+      const studentHtml = `<div><h4 class="text-md font-bold mb-2">Students</h4>${buildGroupHtml(students)}</div>`;
+      const adultHtml = `<div><h4 class="text-md font-bold mb-2">Adults</h4>${buildGroupHtml(adults)}</div>`;
+
+      container.innerHTML = `<div class="space-y-4 md:col-span-2">${studentHtml}${adultHtml}</div>`;
+    }
+    
+    document.getElementById('drive-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      if (allRequests.length >= 999) {
+        showToast('Maximum registrations reached.');
+        closeDriveModal();
+        return;
+      }
+      
+      const driveData = {
+        type: 'drive_registration',
+        name: document.getElementById('drive-reg-name').value,
+        blood_type: document.getElementById('drive-reg-blood').value,
+        phone: document.getElementById('drive-reg-phone').value,
+        location: currentDrive,
+        notes: `Registered for: ${currentDrive}`,
+        status: 'registered',
+        units_needed: 0,
+        urgency: 'normal',
+        created_at: new Date().toISOString()
+      };
+      
+      if (window.dataSdk) {
+        const result = await window.dataSdk.create(driveData);
+        if (result.isOk) {
+          showToast(`Successfully registered for ${currentDrive}!`);
+        } else {
+          showToast('Registration failed. Please try again.');
+        }
+      }
+      
+      closeDriveModal();
+    });
+
+    // Toast notification
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-message').textContent = message;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      
+      setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 3000);
+    }
+
+    // Check online status
+    function updateOnlineStatus() {
+      const badge = document.getElementById('offline-badge');
+      if (!navigator.onLine) {
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+    
+    window.addEventListener('online', updateOnlineStatus);
+    window.addEventListener('offline', updateOnlineStatus);
+
+    // --- Google Maps: initialize map and manage donor markers ---
+    let donorMap = null;
+    let donorMarkers = [];
+
+    function initMap() {
+      const mapEl = document.getElementById('donor-map');
+      if (!mapEl) return;
+      donorMap = new google.maps.Map(mapEl, {
+        center: { lat: 12.9716, lng: 77.5946 },
+        zoom: 12,
+      });
+      updateDonorMarkers();
+    }
+
+    function updateDonorMarkers() {
+      if (!donorMap || !window.google) return;
+      // clear existing markers
+      donorMarkers.forEach(m => m.setMap(null));
+      donorMarkers = [];
+
+      const geocoder = new google.maps.Geocoder();
+      const donorsToShow = (typeof sampleDonors !== 'undefined') ? sampleDonors.filter(d => currentDonorFilter === 'all' || d.blood_type === currentDonorFilter) : [];
+
+      donorsToShow.forEach(d => {
+        const addMarkerAt = (lat, lng) => {
+          const pos = { lat: parseFloat(lat), lng: parseFloat(lng) };
+          const marker = new google.maps.Marker({ position: pos, map: donorMap, title: d.name });
+          const info = new google.maps.InfoWindow({ content: `<div style="min-width:140px"><strong>${escapeHtml(d.name)}</strong><br>${escapeHtml(d.blood_type)}<br>${escapeHtml(d.phone || '')}<br>${escapeHtml(d.location || '')}</div>` });
+          marker.addListener('click', () => info.open(donorMap, marker));
+          donorMarkers.push(marker);
+        };
+
+        // Prefer explicit coordinates when available
+        if (d.lat != null && d.lng != null) {
+          addMarkerAt(d.lat, d.lng);
+          return;
+        }
+
+        if (!d.location) return;
+
+        // try to geocode the location string
+        geocoder.geocode({ address: d.location }, (results, status) => {
+          if (status === 'OK' && results[0] && results[0].geometry && results[0].geometry.location) {
+            const loc = results[0].geometry.location;
+            addMarkerAt(loc.lat(), loc.lng());
+          } else {
+            // fallback: place near map center with small jitter so markers are visible
+            const center = donorMap.getCenter();
+            if (center) {
+              const jitter = (Math.random() - 0.5) * 0.01; // ~1km jitter
+              addMarkerAt(center.lat() + jitter, center.lng() + jitter);
+            }
+          }
+        });
+      });
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/[&<>"']/g, function(m) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[m]; });
+    }
+
+    // Initialize
+    applyConfig();
+    initDataSdk();
+    updateOnlineStatus();
+    renderDonors();
+
+    // Blood drop animation effect (from ALTERED 2)
+    document.addEventListener('click', e => {
+      const drop = document.createElement('div');
+      drop.textContent = '🩸';
+      drop.style.position = 'fixed';
+      drop.style.left = e.clientX + 'px';
+      drop.style.top = e.clientY + 'px';
+      drop.style.pointerEvents = 'none';
+      drop.style.animation = 'dropFade 1s ease forwards';
+      document.body.appendChild(drop);
+      setTimeout(() => drop.remove(), 1000);
+    });
+
+    // Update stats periodically
+    function updateStats() {
+      const stats = {
+        lives: 120 + allRequests.length,
+        donors: sampleDonors.length,
+        urgent: allRequests.filter(r => r.urgency === 'urgent' || r.urgency === 'critical').length
+      };
+      
+      if (document.getElementById('stat-lives')) {
+        document.getElementById('stat-lives').textContent = stats.lives;
+      }
+      if (document.getElementById('stat-donors')) {
+        document.getElementById('stat-donors').textContent = stats.donors;
+      }
+      if (document.getElementById('stat-urgent')) {
+        document.getElementById('stat-urgent').textContent = stats.urgent;
+      }
+    }
+
+    // Call updateStats every 5 seconds
+    setInterval(updateStats, 5000);
+  </script>
+
+  <!-- Service Worker Registration -->
+  <script>
+    // Register Service Worker for PWA functionality
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/service-worker.js')
+          .then(registration => {
+            console.log('Service Worker registered:', registration);
+            
+            // Check for updates periodically
+            setInterval(() => {
+              registration.update();
+            }, 60000); // Check every minute
+            
+            // Handle service worker updates
+            registration.addEventListener('updatefound', () => {
+              const newWorker = registration.installing;
+              newWorker.addEventListener('statechange', () => {
+                if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                  // Show update notification
+                  if (confirm('New version available! Refresh to update?')) {
+                    newWorker.postMessage({ type: 'SKIP_WAITING' });
+                    window.location.reload();
+                  }
+                }
+              });
+            });
+          })
+          .catch(error => console.log('Service Worker registration failed:', error));
+      });
+    }
+
+    // Install app prompt
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      
+      // Show install button
+      const installBtn = document.getElementById('install-pwa-btn');
+      if (installBtn) {
+        installBtn.style.display = 'block';
+        installBtn.addEventListener('click', async () => {
+          if (deferredPrompt) {
+            deferredPrompt.prompt();
+            const { outcome } = await deferredPrompt.userChoice;
+            console.log(`App installation ${outcome}`);
+            deferredPrompt = null;
+            installBtn.style.display = 'none';
+          }
+        });
+      }
+    });
+
+    // Handle app installed
+    window.addEventListener('appinstalled', () => {
+      console.log('PWA was installed');
+      const installBtn = document.getElementById('install-pwa-btn');
+      if (installBtn) {
+        installBtn.style.display = 'none';
+      }
+    });
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9c265b5e77928537',t:'MTc2OTE2MTUxMy4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

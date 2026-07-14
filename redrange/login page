@@ -1,0 +1,53 @@
+export default function Login() {
+  return (
+    <div className="min-h-screen flex bg-gray-50">
+      
+      {/* Left Section */}
+      <div className="hidden lg:flex w-1/2 bg-red-700 text-white items-center justify-center p-10">
+        <div>
+          <h1 className="text-4xl font-bold mb-4">Red Radius</h1>
+          <p className="text-lg opacity-90">
+            Connecting donors and patients in real-time to save lives.
+          </p>
+          <p className="mt-6 italic opacity-80">
+            “A drop of blood can save a life.”
+          </p>
+        </div>
+      </div>
+
+      {/* Right Section */}
+      <div className="w-full lg:w-1/2 flex items-center justify-center">
+        <div className="bg-white p-8 rounded-xl shadow-lg w-full max-w-md">
+          
+          <h2 className="text-2xl font-bold text-gray-800 mb-2">
+            Login
+          </h2>
+          <p className="text-sm text-gray-500 mb-6">
+            Access emergency blood services instantly
+          </p>
+
+          <input
+            type="email"
+            placeholder="Email address"
+            className="w-full p-3 border rounded-lg mb-4 focus:outline-none focus:ring-2 focus:ring-red-600"
+          />
+
+          <input
+            type="password"
+            placeholder="Password"
+            className="w-full p-3 border rounded-lg mb-6 focus:outline-none focus:ring-2 focus:ring-red-600"
+          />
+
+          <button className="w-full bg-red-700 text-white py-3 rounded-lg font-semibold hover:bg-red-800 transition">
+            Login
+          </button>
+
+          <p className="text-center text-sm text-gray-500 mt-6">
+            New user? <span className="text-red-700 font-medium cursor-pointer">Register</span>
+          </p>
+
+        </div>
+      </div>
+    </div>
+  );
+}

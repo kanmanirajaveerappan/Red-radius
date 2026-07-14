@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <title>Red Radius – Blood Connect</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class'
+    }
+  </script>
+
+  <style>
+    /* Animated gradient background */
+    .app-bg {
+      background: linear-gradient(270deg, #fff1f2, #ffe4e6, #fecaca);
+      background-size: 600% 600%;
+      animation: gradientShift 18s ease infinite;
+    }
+
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .soft-card {
+      border-radius: 1.25rem;
+      background: rgba(255,255,255,0.96);
+      box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+      transition: all 0.3s ease;
+    }
+
+    .soft-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 20px 40px rgba(220,38,38,0.25);
+    }
+
+    .critical-bg {
+      background: radial-gradient(circle at top right, #fee2e2, #ffffff);
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(239,68,68,0.4); }
+      70% { box-shadow: 0 0 0 12px rgba(239,68,68,0); }
+      100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); }
+    }
+
+    @keyframes dropFade {
+      0% { transform: scale(1); opacity: 1; }
+      100% { transform: translateY(-20px) scale(0.4); opacity: 0; }
+    }
+  </style>
+</head>
+
+<body class="h-full app-bg dark:bg-gray-900 transition-colors">
+
+<div id="app" class="min-h-full">
+
+  <!-- HEADER -->
+  <header class="max-w-6xl mx-auto px-4 py-6 flex justify-between items-center">
+    <h1 class="text-3xl font-extrabold text-red-600 dark:text-red-400">
+      🩸 Red Radius
+    </h1>
+    <button onclick="toggleDark()" class="px-4 py-2 rounded-lg bg-black/10 dark:bg-white/10">
+      🌙
+    </button>
+  </header>
+
+  <!-- STATS -->
+  <section class="max-w-6xl mx-auto px-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div class="soft-card p-5">
+      <p class="text-sm text-gray-500">Lives Saved</p>
+      <p id="stat-lives" class="text-3xl font-extrabold text-red-600">0</p>
+    </div>
+    <div class="soft-card p-5">
+      <p class="text-sm text-gray-500">Active Donors</p>
+      <p id="stat-donors" class="text-3xl font-extrabold text-emerald-600">0</p>
+    </div>
+    <div class="soft-card p-5">
+      <p class="text-sm text-gray-500">Urgent Requests</p>
+      <p id="stat-urgent" class="text-3xl font-extrabold text-orange-500">0</p>
+    </div>
+  </section>
+
+  <!-- REQUESTS -->
+  <main class="max-w-6xl mx-auto px-4 py-10">
+    <h2 class="text-2xl font-bold mb-6 text-gray-800 dark:text-gray-200">
+      Live Blood Requests
+    </h2>
+
+    <div id="requests" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+  </main>
+
+</div>
+
+<!-- SCRIPT -->
+<script>
+  const requests = [
+    { name: "Arjun", blood: "A+", urgency: "critical", hospital: "City Hospital" },
+    { name: "Meera", blood: "O-", urgency: "urgent", hospital: "Apollo Clinic" },
+    { name: "Rahul", blood: "B+", urgency: "normal", hospital: "Care Center" }
+  ];
+
+  const donors = [
+    { name: "Karan" },
+    { name: "Neha" },
+    { name: "Suman" },
+    { name: "Aditi" }
+  ];
+
+  function renderRequests() {
+    const container = document.getElementById("requests");
+    container.innerHTML = "";
+
+    let urgentCount = 0;
+
+    requests.forEach(r => {
+      if (r.urgency === "critical") urgentCount++;
+
+      const card = document.createElement("div");
+      card.className = `soft-card p-6 ${
+        r.urgency === "critical" ? "critical-bg" : ""
+      }`;
